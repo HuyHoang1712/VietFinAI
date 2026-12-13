@@ -12,3 +12,4 @@ build/
 models/*
 !models/.gitkeep
 !data/synthetic_transactions/transactions.sqlite3
+data/qdrant/

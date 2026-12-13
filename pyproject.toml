@@ -10,6 +10,7 @@ dependencies = [
     "pypdf>=7.3.1",
     "python-docx>=1.2.0",
     "markdown-it-py>=4.3.0",
+    "qdrant-client>=1.15,<2",
 ]
 
 [dependency-groups]
@@ -29,3 +30,14 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[project.optional-dependencies]
+embeddings = ["sentence-transformers>=5.7,<6", "torch>=2.6"]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
