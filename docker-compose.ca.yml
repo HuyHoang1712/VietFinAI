@@ -1,0 +1,7 @@
+services:
+  api:
+    build:
+      secrets: [ca_bundle]
+secrets:
+  ca_bundle:
+    file: /etc/ssl/certs/ca-certificates.crt
