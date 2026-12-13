@@ -148,3 +148,53 @@ For duplicate IDs the first source in sorted order wins. Conflicting content
 fails validation. Chunk hashes include document ID, page, offsets and text.
 Use rag.ingestion.ingest with pathlib paths and rag.chunking.Options from the
 vietfin_ai package for Python integrations. No API or model server is required.
+
+## Local semantic retrieval
+
+Use Python 3.12 and run from the repository root. Linux installs CPU PyTorch
+with the optional embeddings extra. The first demo run needs Hugging Face
+access or a local copy of the Sentence Transformers model.
+
+```sh
+uv sync --locked --extra embeddings
+uv run --extra embeddings python -m vietfin_ai.rag.ingestion
+uv run --extra embeddings python scripts/retrieval_demo.py "Tôi cần làm gì để nhận lại tiền?" --top-k 3
+uv run --extra embeddings pytest -q
+```
+
+The demo indexes data/processed/chunks.jsonl and prints ranked JSON records.
+It produces no generated answers. The default multilingual E5 small model
+supports Vietnamese, uses 384 dimensions and receives query and passage
+prefixes. The adapter detects these prefixes by the multilingual-e5- basename.
+Keep that basename for offline copies. Other models receive plain text.
+Set VIETFIN_EMBEDDING_MODEL to a Hub ID or local directory, and configure
+VIETFIN_EMBEDDING_DEVICE, VIETFIN_EMBEDDING_BATCH_SIZE and VIETFIN_QDRANT_PATH
+as shown in .env.example. The adapter normalizes vectors and Qdrant uses cosine
+similarity. Each model name selects a separate collection. Use a fresh path
+when changing weights under the same name. Only one process should open a
+local Qdrant directory at a time.
+
+```python
+from contextlib import closing
+from qdrant_client import QdrantClient
+from vietfin_ai.rag.embeddings import RetrievalSettings, SentenceEncoder
+from vietfin_ai.rag.retrieval import Retriever
+
+settings = RetrievalSettings()
+with closing(QdrantClient(path=str(settings.qdrant_path))) as db:
+    store = Retriever(db, SentenceEncoder(settings))
+    hits = store.retrieve(
+        "Bảo vệ tài khoản", top_k=5, filters={"source_type": "fictional_demo", "page": 1}
+    )
+```
+
+Retriever creates the collection on first use. insert(chunks) upserts by
+document and chunk ID. update(document_id, chunks) accepts all current chunks
+of one document, then removes stale chunks in a second operation. Rerun after
+an interruption. Call delete(document_id) for documents removed from the input
+or whose content-based IDs changed. Filters require exact matches on all
+specified metadata keys. Page and character offsets are included in metadata.
+
+Offline tests use deterministic vectors and, with the extra, a tiny local
+Sentence Transformers bag-of-words fixture. They check integration and prompt
+handling. Run the pretrained demo separately to inspect Vietnamese relevance.
